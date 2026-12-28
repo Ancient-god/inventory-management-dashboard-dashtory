@@ -1,6 +1,7 @@
 "use client";
 
 import { useGetProductsQuery } from "@/state/api";
+import { currency, stockStatus } from "@/lib/inventory";
 import Header from "@/app/(components)/Header";
 import { DataGrid, GridColDef } from "@mui/x-data-grid";
 
@@ -12,14 +13,14 @@ const columns: GridColDef[] = [
     headerName: "Price",
     width: 110,
     type: "number",
-    valueGetter: (value, row) => `₹${row.price}`,
+    valueFormatter: (value) => currency(Number(value)),
   },
   {
     field: "rating",
     headerName: "Rating",
     width: 110,
     type: "number",
-    valueGetter: (value, row) => (row.rating ? row.rating : "N/A"),
+    valueFormatter: (value) => value == null ? "N/A" : String(value),
   },
   {
     field: "stockQuantity",
@@ -27,6 +28,8 @@ const columns: GridColDef[] = [
     width: 150,
     type: "number",
   },
+  { field: "status", headerName: "Stock status", width: 150, valueGetter: (_, row) => stockStatus(row.stockQuantity) },
+  { field: "retailValue", headerName: "Retail stock value", width: 160, type: "number", valueGetter: (_, row) => row.stockQuantity * row.price, valueFormatter: value => currency(Number(value)) },
 ];
 
 const Inventory = () => {
