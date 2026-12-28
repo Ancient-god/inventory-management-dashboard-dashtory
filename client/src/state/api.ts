@@ -4,14 +4,14 @@ export interface Product {
   productId: string;
   name: string;
   price: number;
-  rating?: number;
+  rating?: number | null;
   stockQuantity: number;
 }
 
 export interface NewProduct {
   name: string;
   price: number;
-  rating?: number;
+  rating?: number | null;
   stockQuantity: number;
 }
 
@@ -57,7 +57,7 @@ export interface User {
 }
 
 export const api = createApi({
-  baseQuery: fetchBaseQuery({ baseUrl: process.env.NEXT_PUBLIC_API_BASE_URL }),
+  baseQuery: fetchBaseQuery({ baseUrl: process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:3001" }),
   reducerPath: "api",
   tagTypes: ["DashboardMetrics", "Products", "Users", "Expenses"],
 
@@ -81,15 +81,23 @@ export const api = createApi({
         method: "POST",
         body: newProduct,
       }),
-      invalidatesTags: ["Products"],
+      invalidatesTags: ["Products", "DashboardMetrics"],
     }),
 
+    updateProduct: build.mutation<Product, { productId: string; product: NewProduct }>({
+      query: ({ productId, product }) => ({
+        url: `/products/${encodeURIComponent(productId)}`,
+        method: "PUT",
+        body: product,
+      }),
+      invalidatesTags: ["Products", "DashboardMetrics"],
+    }),
     deleteProduct: build.mutation<void, string>({
       query: (productId) => ({
-        url: `/products/${productId}`,
+        url: `/products/${encodeURIComponent(productId)}`,
         method: "DELETE",
       }),
-      invalidatesTags: ["Products"],
+      invalidatesTags: ["Products", "DashboardMetrics"],
     }),
 
     getUsers: build.query<User[], void>({
@@ -109,6 +117,7 @@ export const {
   useGetProductsQuery,
   useCreateProductMutation,
   useDeleteProductMutation,
+  useUpdateProductMutation,
   useGetUsersQuery,
   useGetExpensesByCategoryQuery,
 } = api;

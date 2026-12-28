@@ -1,70 +1,29 @@
-import { PrismaClient } from "@prisma/client";
-import fs from "fs";
-import path from "path";
+import { Prisma, PrismaClient } from "@prisma/client";
+import fs from "node:fs";
+import path from "node:path";
+import dotenv from "dotenv";
+dotenv.config();
+
+const url = new URL(process.env.DATABASE_URL || "postgresql://localhost/invalid");
+if (!["localhost","127.0.0.1"].includes(url.hostname) || !["/dashtory","/dashtory_test"].includes(url.pathname)) {
+  throw new Error("Seed is limited to the local demo/test database. No remote database changes are allowed.");
+}
 const prisma = new PrismaClient();
-
-async function deleteAllData(orderedFileNames: string[]) {
-  const modelNames = orderedFileNames.map((fileName) => {
-    const modelName = path.basename(fileName, path.extname(fileName));
-    return modelName.charAt(0).toUpperCase() + modelName.slice(1);
-  });
-
-  for (const modelName of modelNames) {
-    const model: any = prisma[modelName as keyof typeof prisma];
-    if (model) {
-      await model.deleteMany({});
-      console.log(`Cleared data from ${modelName}`);
-    } else {
-      console.error(
-        `Model ${modelName} not found. Please ensure the model name is correctly specified.`
-      );
-    }
-  }
+function read<T>(name: string): T[] {
+  return JSON.parse(fs.readFileSync(path.join(__dirname, "seedData", name + ".json"), "utf8"));
 }
-
 async function main() {
-  const dataDirectory = path.join(__dirname, "seedData");
-
-  const orderedFileNames = [
-    "products.json",
-    "sales.json",
-    "salesSummary.json",
-    "purchases.json",
-    "purchaseSummary.json",
-    "expenses.json",
-    "expenseSummary.json",
-    "expenseByCategory.json",
-    "users.json"
-  ];
-  
-
-  await deleteAllData(orderedFileNames);
-
-  for (const fileName of orderedFileNames) {
-    const filePath = path.join(dataDirectory, fileName);
-    const jsonData = JSON.parse(fs.readFileSync(filePath, "utf-8"));
-    const modelName = path.basename(fileName, path.extname(fileName));
-    const model: any = prisma[modelName as keyof typeof prisma];
-
-    if (!model) {
-      console.error(`No Prisma model matches the file name: ${fileName}`);
-      continue;
-    }
-
-    for (const data of jsonData) {
-      await model.create({
-        data,
-      });
-    }
-
-    console.log(`Seeded ${modelName} with data from ${fileName}`);
-  }
+  await prisma.$transaction([
+    prisma.products.createMany({ data: read<Prisma.ProductsCreateManyInput>("products"), skipDuplicates: true }),
+    prisma.sales.createMany({ data: read<Prisma.SalesCreateManyInput>("sales"), skipDuplicates: true }),
+    prisma.purchases.createMany({ data: read<Prisma.PurchasesCreateManyInput>("purchases"), skipDuplicates: true }),
+    prisma.salesSummary.createMany({ data: read<Prisma.SalesSummaryCreateManyInput>("salesSummary"), skipDuplicates: true }),
+    prisma.purchaseSummary.createMany({ data: read<Prisma.PurchaseSummaryCreateManyInput>("purchaseSummary"), skipDuplicates: true }),
+    prisma.expenses.createMany({ data: read<Prisma.ExpensesCreateManyInput>("expenses"), skipDuplicates: true }),
+    prisma.expenseSummary.createMany({ data: read<Prisma.ExpenseSummaryCreateManyInput>("expenseSummary"), skipDuplicates: true }),
+    prisma.expenseByCategory.createMany({ data: read<Record<string, unknown> & {amount: string | number; expenseByCategoryId: string; expenseSummaryId: string; date: string; category: string}>("expenseByCategory").map(row => ({expenseByCategoryId:row.expenseByCategoryId,expenseSummaryId:row.expenseSummaryId,date:row.date,category:row.category,amount: BigInt(row.amount)})), skipDuplicates: true }),
+    prisma.users.createMany({ data: read<Prisma.UsersCreateManyInput>("users"), skipDuplicates: true }),
+  ]);
+  console.log("Demo records inserted; existing rows preserved.");
 }
-
-main()
-  .catch((e) => {
-    console.error(e);
-  })
-  .finally(async () => {
-    await prisma.$disconnect();
-  });
+main().catch(error => { console.error(error); process.exitCode = 1; }).finally(() => prisma.$disconnect());

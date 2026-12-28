@@ -12,7 +12,7 @@ import {
   SlidersHorizontal,
   User,
 } from "lucide-react";
-import Image from "next/image";
+
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import React from "react";
@@ -81,13 +81,7 @@ const Sidebar = () => {
           isSidebarCollapsed ? "px-5" : "px-8"
         }`}
       >
-        <Image
-          src="https://prathvilolu.s3.ap-south-1.amazonaws.com/logo.png"
-          alt="logo.png"
-          width={27}
-          height={27}
-          className="rounded w-8"
-        />
+        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-blue-600 text-white"><Archive size={18} /></div>
         <h1
           className={`${
             isSidebarCollapsed ? "hidden" : "block"
@@ -146,7 +140,7 @@ const Sidebar = () => {
 
       {/* FOOTER */}
       <div className={`${isSidebarCollapsed ? "hidden" : "block"} mb-10`}>
-        <p className="text-center text-xs text-gray-500">&copy; 2025 Demostock</p>
+        <p className="text-center text-xs text-gray-500">&copy; Dashtory</p>
       </div>
     </div>
   );
