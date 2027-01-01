@@ -1,10 +1,14 @@
 import { Router } from "express";
-import { createProduct, getProducts, deleteProduct } from "../controllers/productController";
+import { createProductHandlers, ProductStore } from "../controllers/productController";
 
-const router = Router();
+export function createProductRouter(store?: ProductStore) {
+  const router = Router();
+  const handlers = createProductHandlers(store);
 
-router.get("/", getProducts);
-router.post("/", createProduct);
-router.delete("/:productId", deleteProduct);
+  router.get("/", handlers.getProducts);
+  router.post("/", handlers.createProduct);
+  router.delete("/:productId", handlers.deleteProduct);
+  return router;
+}
 
-export default router;
+export default createProductRouter();

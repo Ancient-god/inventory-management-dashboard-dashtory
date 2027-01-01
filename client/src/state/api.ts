@@ -4,14 +4,14 @@ export interface Product {
   productId: string;
   name: string;
   price: number;
-  rating?: number;
+  rating?: number | null;
   stockQuantity: number;
 }
 
 export interface NewProduct {
   name: string;
   price: number;
-  rating?: number;
+  rating?: number | null;
   stockQuantity: number;
 }
 
@@ -81,15 +81,15 @@ export const api = createApi({
         method: "POST",
         body: newProduct,
       }),
-      invalidatesTags: ["Products"],
+      invalidatesTags: (_result, error) => error ? [] : ["Products", "DashboardMetrics"],
     }),
 
     deleteProduct: build.mutation<void, string>({
       query: (productId) => ({
-        url: `/products/${productId}`,
+        url: `/products/${encodeURIComponent(productId)}`,
         method: "DELETE",
       }),
-      invalidatesTags: ["Products"],
+      invalidatesTags: (_result, error) => error ? [] : ["Products", "DashboardMetrics"],
     }),
 
     getUsers: build.query<User[], void>({
