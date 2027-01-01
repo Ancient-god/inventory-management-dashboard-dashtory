@@ -1,9 +1,7 @@
 "use client";
 
-import {
-  ExpenseByCategorySummary,
-  useGetExpensesByCategoryQuery,
-} from "@/state/api";
+import { useGetExpensesByCategoryQuery } from "@/state/api";
+import { aggregateExpenses } from "./expenseFilters";
 import { useMemo, useState } from "react";
 import Header from "@/app/(components)/Header";
 import {
@@ -14,16 +12,6 @@ import {
   ResponsiveContainer,
   Tooltip,
 } from "recharts";
-
-type AggregatedDataItem = {
-  name: string;
-  color?: string;
-  amount: number;
-};
-
-type AggregatedData = {
-  [category: string]: AggregatedDataItem;
-};
 
 const Expenses = () => {
   const [activeIndex, setActiveIndex] = useState(0);
@@ -38,37 +26,15 @@ const Expenses = () => {
   } = useGetExpensesByCategoryQuery();
   const expenses = useMemo(() => expensesData ?? [], [expensesData]);
 
-  const parseDate = (dateString: string) => {
-    const date = new Date(dateString);
-    return date.toISOString().split("T")[0];
-  };
-
-  const aggregatedData: AggregatedDataItem[] = useMemo(() => {
-    const filtered: AggregatedData = expenses
-      .filter((data: ExpenseByCategorySummary) => {
-        const matchesCategory =
-          selectedCategory === "All" || data.category === selectedCategory;
-        const dataDate = parseDate(data.date);
-        const matchesDate =
-          !startDate ||
-          !endDate ||
-          (dataDate >= startDate && dataDate <= endDate);
-        return matchesCategory && matchesDate;
-      })
-      .reduce((acc: AggregatedData, data: ExpenseByCategorySummary) => {
-        const amount = parseInt(data.amount);
-        if (!acc[data.category]) {
-          acc[data.category] = { name: data.category, amount: 0 };
-          acc[data.category].color = `#${Math.floor(
-            Math.random() * 16777215
-          ).toString(16)}`;
-          acc[data.category].amount += amount;
-        }
-        return acc;
-      }, {});
-
-    return Object.values(filtered);
-  }, [expenses, selectedCategory, startDate, endDate]);
+  const invalidRange = Boolean(startDate && endDate && startDate > endDate);
+  const categories = useMemo(
+    () => Array.from(new Set(expenses.map((expense) => expense.category))).sort(),
+    [expenses]
+  );
+  const aggregatedData = useMemo(
+    () => aggregateExpenses(expenses, selectedCategory, startDate, endDate),
+    [expenses, selectedCategory, startDate, endDate]
+  );
 
   const classNames = {
     label: "block text-sm font-medium text-gray-700",
@@ -119,13 +85,13 @@ const Expenses = () => {
                 id="category"
                 name="category"
                 className={classNames.selectInput}
-                defaultValue="All"
+                value={selectedCategory}
                 onChange={(e) => setSelectedCategory(e.target.value)}
                 >
                 <option>All</option>
-                <option>Office</option>
-                <option>Professional</option>
-                <option>Salaries</option>
+                {categories.map((category) => (
+                  <option key={category}>{category}</option>
+                ))}
               </select>
             </div>
             {/* START DATE */}
@@ -158,6 +124,11 @@ const Expenses = () => {
         </div>
         {/* PIE CHART */}
         <div className="flex-grow bg-white shadow rounded-lg p-4 md:p-6">
+          {invalidRange ? (
+            <p role="alert" className="text-red-600">Start date must not be after end date.</p>
+          ) : aggregatedData.length === 0 ? (
+            <p className="text-gray-500">No expenses match these filters.</p>
+          ) : (
           <ResponsiveContainer width="100%" height={400}>
             <PieChart>
               <Pie
@@ -171,7 +142,7 @@ const Expenses = () => {
                 onMouseEnter={(_, index) => setActiveIndex(index)}
                 >
                 {aggregatedData.map(
-                  (entry: AggregatedDataItem, index: number) => (
+                  (entry, index) => (
                     <Cell
                     key={`cell-${index}`}
                     fill={
@@ -185,6 +156,7 @@ const Expenses = () => {
               <Legend />
             </PieChart>
           </ResponsiveContainer>
+          )}
         </div>
       </div>
     </div>
