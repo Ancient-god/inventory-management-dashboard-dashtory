@@ -6,12 +6,58 @@ A modern web-based Inventory Management Dashboard built using **Next.js**, **Rea
 
 ## Features
 
-- Add, edit, delete, and view inventory items (CRUD operations)
+- Add, delete, search, and view products
 - Responsive and user-friendly dashboard UI
-- Real-time inventory updates
+- Refetch inventory and dashboard data after successful product mutations
 - Search and filter functionality
-- Deployed on AWS for public access
+- Next.js frontend and an Express/Prisma/PostgreSQL API
 
+
+## Local development
+
+Use an isolated PostgreSQL development database and Node.js 20 or later.
+Create `server/.env` with your own local `DATABASE_URL`. Do not commit
+database credentials or point local tests or seed commands at a production
+database.
+
+In the `server` directory:
+
+```sh
+npm ci
+npx prisma generate
+npm run build
+npm start
+```
+
+The server listens on port 3001 by default (override via `PORT`). Apply
+the Prisma migrations only to your intended development database before
+using inventory data. The `GET /health` endpoint returns a liveness
+response; it does not check database readiness. The existing seed command
+is not needed for tests and can alter database records.
+
+In a second terminal, create `client/.env.local` containing:
+
+```dotenv
+NEXT_PUBLIC_API_BASE_URL=http://localhost:3001
+```
+
+Then, from the `client` directory:
+
+```sh
+npm ci
+npm run dev
+```
+
+Run the client regression tests and static checks:
+
+```sh
+npm test
+npm run lint
+npm run build
+```
+
+From `server`, run `npm test` after generating the Prisma client. The
+product HTTP tests use an in-memory store and do not contact PostgreSQL.
 
 ## Product images
 
