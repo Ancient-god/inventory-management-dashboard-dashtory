@@ -5,19 +5,22 @@ import Rating from "../(components)/Rating";
 import ProductImage from "../(components)/ProductImage";
 
 const CardPopularProducts = () => {
-  const { data: dashboardMetrics, isLoading } = useGetDashboardMetricsQuery();
+  const { data: dashboardMetrics, isLoading, isError } = useGetDashboardMetricsQuery();
 
   return (
     <div className="row-span-3 xl:row-span-6 bg-white shadow-md rounded-2xl pb-16">
       {isLoading ? (
         <div className="m-5">Loading...</div>
+      ) : isError ? (
+        <div className="m-5 text-red-500">Failed to fetch products</div>
       ) : (
         <>
           <h3 className="text-lg font-semibold px-7 pt-5 pb-2">
-            Popular Products
+            Top Stocked Products
           </h3>
           <hr />
           <div className="overflow-auto h-full">
+            {dashboardMetrics?.popularProducts.length === 0 && <p className="m-5">No products in inventory.</p>}
             {dashboardMetrics?.popularProducts.map((product) => (
               <div
                 key={product.productId}
@@ -41,10 +44,10 @@ const CardPopularProducts = () => {
                 </div>
 
                 <div className="text-xs flex items-center">
-                  <button className="p-2 rounded-full bg-blue-100 text-blue-600 mr-2">
+                  <span className="p-2 rounded-full bg-blue-100 text-blue-600 mr-2" aria-hidden="true">
                     <ShoppingBag className="w-4 h-4" />
-                  </button>
-                  {Math.round(product.stockQuantity / 1000)}k Sold
+                  </span>
+                  {product.stockQuantity.toLocaleString("en-IN")} in stock
                 </div>
               </div>
             ))}

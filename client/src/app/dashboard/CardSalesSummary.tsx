@@ -1,7 +1,8 @@
 import { useGetDashboardMetricsQuery } from "@/state/api";
-import { TrendingUp } from "lucide-react";
-import React, { useState } from "react";
+import { TrendingDown, TrendingUp } from "lucide-react";
+import React from "react";
 import numeral from "numeral";
+import { averageReportedChange, sortChronologically } from "./dashboardMetrics";
 import {
   Bar,
   BarChart,
@@ -14,17 +15,12 @@ import {
 
 const CardSalesSummary = () => {
   const { data, isLoading, isError } = useGetDashboardMetricsQuery();
-  const salesData = data?.salesSummary || [];
-
-  const [timeframe, setTimeframe] = useState("weekly");
+  const salesData = sortChronologically(data?.salesSummary ?? []);
 
   const totalValueSum =
     salesData.reduce((acc, curr) => acc + curr.totalValue, 0) || 0;
 
-  const averageChangePercentage =
-    salesData.reduce((acc, curr, _, array) => {
-      return acc + curr.changePercentage! / array.length;
-    }, 0) || 0;
+  const averageChangePercentage = averageReportedChange(salesData);
 
   const highestValueData = salesData.reduce((acc, curr) => {
     return acc.totalValue > curr.totalValue ? acc : curr;
@@ -62,26 +58,21 @@ const CardSalesSummary = () => {
             {/* BODY HEADER */}
             <div className="flex justify-between items-center mb-6 px-7 mt-5">
               <div className="text-lg font-medium">
-                <p className="text-xs text-gray-400">Value</p>
+                <p className="text-xs text-gray-400">Total of latest records</p>
                 <span className="text-2xl font-extrabold">
                   ₹ {numeral(totalValueSum).format("0.00a")}
                 </span>
-                <span className="text-green-500 text-sm ml-2">
-                  <TrendingUp className="inline w-4 h-4 mr-1" />
-                  {averageChangePercentage.toFixed(2)}%
-                </span>
+                {averageChangePercentage != null && (
+                  <span className={`text-sm ml-2 ${averageChangePercentage >= 0 ? "text-green-500" : "text-red-500"}`}
+                    title="Mean of reported change percentages">
+                    {averageChangePercentage >= 0
+                      ? <TrendingUp className="inline w-4 h-4 mr-1" />
+                      : <TrendingDown className="inline w-4 h-4 mr-1" />}
+                    {averageChangePercentage.toFixed(2)}%
+                  </span>
+                )}
               </div>
-              <select
-                className="shadow-sm border border-gray-300 bg-white p-2 rounded"
-                value={timeframe}
-                onChange={(e) => {
-                  setTimeframe(e.target.value);
-                }}
-              >
-                <option value="daily">Daily</option>
-                <option value="weekly">Weekly</option>
-                <option value="monthly">Monthly</option>
-              </select>
+              <span className="text-sm text-gray-500">Latest {salesData.length} records</span>
             </div>
 
             {/* CHART */}
@@ -100,7 +91,7 @@ const CardSalesSummary = () => {
                 />
                 <YAxis
                   tickFormatter={(value) => {
-                    return `$${(value / 1000000).toFixed(0)}m`;
+                    return `₹${numeral(value).format("0.[00]a")}`;
                   }}
                   tick={{ fontSize: 12, dx: -1 }}
                   tickLine={false}
@@ -108,7 +99,7 @@ const CardSalesSummary = () => {
                 />
                 <Tooltip
                   formatter={(value: number) => [
-                    `$${value.toLocaleString("en")}`,
+                    `₹${value.toLocaleString("en-IN")}`,
                   ]}
                   labelFormatter={(label) => {
                     const date = new Date(label);

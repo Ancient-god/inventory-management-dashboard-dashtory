@@ -12,14 +12,14 @@ const columns: GridColDef[] = [
     headerName: "Price",
     width: 110,
     type: "number",
-    valueGetter: (value, row) => `₹${row.price}`,
+    valueFormatter: (value) => value == null ? "N/A" : `₹${Number(value).toFixed(2)}`,
   },
   {
     field: "rating",
     headerName: "Rating",
     width: 110,
     type: "number",
-    valueGetter: (value, row) => (row.rating ? row.rating : "N/A"),
+    valueFormatter: (value) => value == null ? "N/A" : String(value),
   },
   {
     field: "stockQuantity",

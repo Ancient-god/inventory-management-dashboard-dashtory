@@ -18,25 +18,26 @@ export interface NewProduct {
 export interface SalesSummary {
   salesSummaryId: string;
   totalValue: number;
-  changePercentage?: number;
+  changePercentage?: number | null;
   date: string;
 }
 
 export interface PurchaseSummary {
   purchaseSummaryId: string;
   totalPurchased: number;
-  changePercentage?: number;
+  changePercentage?: number | null;
   date: string;
 }
 
 export interface ExpenseSummary {
-  expenseSummarId: string;
+  expenseSummaryId: string;
   totalExpenses: number;
   date: string;
 }
 
 export interface ExpenseByCategorySummary {
-  expenseByCategorySummaryId: string;
+  expenseByCategoryId: string;
+  expenseSummaryId: string;
   category: string;
   amount: string;
   date: string;
