@@ -32,7 +32,9 @@ npm start
 The server listens on port 3001 by default (override via `PORT`). Apply
 the Prisma migrations only to your intended development database before
 using inventory data. The `GET /health` endpoint returns a liveness
-response; it does not check database readiness. The existing seed command
+response; it does not check database readiness. Use `GET /ready` to check
+whether the shared Prisma client can execute a simple database query (200 when
+ready, 503 otherwise). This is not a schema or migration check. The existing seed command
 is not needed for tests and can alter database records.
 
 In a second terminal, create `client/.env.local` containing:

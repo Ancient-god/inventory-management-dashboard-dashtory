@@ -4,11 +4,14 @@ import { AddressInfo } from "node:net";
 import { Server } from "node:http";
 import { createApp } from "./app";
 
+let databaseAvailable = true;
 let server: Server;
 let url: string;
 before(async () => {
   await new Promise<void>((resolve) => {
-    server = createApp().listen(0, "127.0.0.1", resolve);
+    server = createApp(async () => {
+      if (!databaseAvailable) throw new Error("private connection details");
+    }).listen(0, "127.0.0.1", resolve);
   });
   url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
 });
@@ -44,4 +47,18 @@ test("oversized request body returns safe JSON", async () => {
   });
   assert.equal(response.status, 413);
   assert.deepEqual(await response.json(), { message: "Request body too large" });
+});
+
+
+test("readiness reports unavailable database without disclosing errors; liveness stays healthy", async () => {
+  assert.deepEqual(await (await fetch(url + "/ready")).json(), { status: "ready" });
+  databaseAvailable = false;
+  try {
+    const ready = await fetch(url + "/ready");
+    assert.equal(ready.status, 503);
+    assert.deepEqual(await ready.json(), { status: "unavailable" });
+    assert.equal((await fetch(url + "/health")).status, 200);
+  } finally {
+    databaseAvailable = true;
+  }
 });

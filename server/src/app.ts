@@ -8,7 +8,12 @@ import productRoutes from "./routes/productRoutes";
 import userRoutes from "./routes/userRoutes";
 import expenseRoutes from "./routes/expenseRoutes";
 
-export function createApp() {
+import { prisma } from "./prisma";
+
+type CheckDatabase = () => Promise<unknown>;
+const checkDatabase: CheckDatabase = () => prisma.$queryRaw`SELECT 1`;
+
+export function createApp(probe: CheckDatabase = checkDatabase) {
   const app = express();
   app.use(helmet());
   app.use(helmet.crossOriginResourcePolicy({ policy: "cross-origin" }));
@@ -19,6 +24,15 @@ export function createApp() {
 
   // Liveness only: confirms HTTP process responsiveness, not database readiness.
   app.get("/health", (_req, res) => res.json({ status: "ok" }));
+  // A separate readiness probe detects database unavailability without changing liveness.
+  app.get("/ready", async (_req, res) => {
+    try {
+      await probe();
+      res.json({ status: "ready" });
+    } catch {
+      res.status(503).json({ status: "unavailable" });
+    }
+  });
   app.use("/dashboard", dashboardRoutes);
   app.use("/products", productRoutes);
   app.use("/users", userRoutes);

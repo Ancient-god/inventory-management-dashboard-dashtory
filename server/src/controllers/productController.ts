@@ -1,8 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { Request, Response } from "express";
-import { Prisma, PrismaClient, Products } from "@prisma/client";
+import { Prisma, Products } from "@prisma/client";
 
-const prisma = new PrismaClient();
+import { prisma } from "../prisma";
 
 export type ProductStore = {
   findMany(args: Prisma.ProductsFindManyArgs): Promise<Products[]>;

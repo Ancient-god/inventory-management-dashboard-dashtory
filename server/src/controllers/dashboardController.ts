@@ -3,13 +3,12 @@ import {
   ExpenseByCategory,
   ExpenseSummary,
   Prisma,
-  PrismaClient,
   Products,
   PurchaseSummary,
   SalesSummary,
 } from "@prisma/client";
 
-const prisma = new PrismaClient();
+import { prisma } from "../prisma";
 
 type DashboardStore = {
   products: { findMany(args: Prisma.ProductsFindManyArgs): Promise<Products[]> };
