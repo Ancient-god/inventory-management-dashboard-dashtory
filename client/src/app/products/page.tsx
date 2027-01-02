@@ -8,6 +8,7 @@ import Rating from "@/app/(components)/Rating";
 import CreateProductModal from "./CreateProductModal";
 import DeleteProductModal from "./DeleteProductModal";
 import ProductImage from "@/app/(components)/ProductImage";
+import { productListState } from "./productListState";
 
 export default function Products() {
   const [searchTerm, setSearchTerm] = useState("");
@@ -15,7 +16,11 @@ export default function Products() {
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [productToDelete, setProductToDelete] = useState<{ productId: string; name: string } | null>(null);
 
-  const { data: products, isLoading, isError } = useGetProductsQuery(searchTerm);
+  // currentData belongs to this exact search; RTK Query's data can still contain
+  // the previous search response while a new request is pending.
+  const { currentData: products, isFetching, isError, refetch } =
+    useGetProductsQuery(searchTerm.trim() || undefined);
+  const listState = productListState(products, isFetching, isError);
   const [createProduct] = useCreateProductMutation();
   const [deleteProduct] = useDeleteProductMutation();
 
@@ -32,9 +37,6 @@ export default function Products() {
     setProductToDelete(null);
   };
 
-  if (isLoading) return <div className="py-4">Loading...</div>;
-  if (isError || !products) return <div className="text-center text-red-500 py-4">Failed to fetch products</div>;
-
   return (
     <div className="mx-auto pb-5 w-full">
       {/* SEARCH BAR */}
@@ -44,6 +46,7 @@ export default function Products() {
           <input
             className="w-full py-2 px-4 rounded bg-white"
             placeholder="Search products..."
+            aria-label="Search products"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
           />
@@ -62,8 +65,20 @@ export default function Products() {
       </div>
 
       {/* PRODUCT LIST */}
+      {listState === "error" ? (
+        <div role="alert" className="py-4 text-center text-red-600">
+          Failed to fetch products.{" "}
+          <button type="button" className="underline" onClick={() => refetch()}>Retry</button>
+        </div>
+      ) : listState === "loading" ? (
+        <div role="status" className="py-4">Loading products...</div>
+      ) : listState === "empty" ? (
+        <div role="status" className="py-4">
+          {searchTerm.trim() ? "No matching products. Try a different search." : "No products yet."}
+        </div>
+      ) : (
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-10 justify-between">
-        {products.map((product) => (
+        {products?.map((product) => (
           <div key={product.productId} className="border shadow rounded-md p-4 max-w-full w-full mx-auto relative">
             {/* Delete Button */}
             <button
@@ -88,6 +103,7 @@ export default function Products() {
           </div>
         ))}
       </div>
+      )}
 
       {/* CREATE MODAL */}
       <CreateProductModal
