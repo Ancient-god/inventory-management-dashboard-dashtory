@@ -4,7 +4,7 @@
   "description": "",
   "main": "dist/src/index.js",
   "scripts": {
-    "test": "npm run build && node --test dist/src/app.test.js dist/src/controllers/productController.test.js dist/src/controllers/dashboardController.test.js",
+    "test": "npm run build && node --test dist/src/app.test.js dist/src/controllers/productController.test.js dist/src/controllers/dashboardController.test.js dist/prisma/seedFixtures.test.js",
     "seed": "ts-node prisma/seed.ts",
     "build": "rimraf dist && tsc",
     "start": "npm run build && node dist/src/index.js",

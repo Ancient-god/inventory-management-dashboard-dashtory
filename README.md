@@ -37,8 +37,18 @@ the Prisma migrations only to your intended development database before
 using inventory data. The `GET /health` endpoint returns a liveness
 response; it does not check database readiness. Use `GET /ready` to check
 whether the shared Prisma client can execute a simple database query (200 when
-ready, 503 otherwise). This is not a schema or migration check. The existing seed command
-is not needed for tests and can alter database records.
+ready, 503 otherwise). This is not a schema or migration check. The demo seed command is optional and is not needed for tests. On an isolated
+local development database with migrations applied, run:
+
+```sh
+DASHTORY_ALLOW_DEMO_SEED=1 npm run seed
+```
+
+On PowerShell, use `$env:DASHTORY_ALLOW_DEMO_SEED='1'; npm run seed`.
+The seed inserts missing fixtures in one transaction and preserves existing
+records rather than deleting all data. It refuses production mode and nonlocal
+database hostnames. Do not use a local tunnel to a production database. A fresh
+disposable database is recommended for a completely clean demo.
 
 In a second terminal, create `client/.env.local` containing:
 
