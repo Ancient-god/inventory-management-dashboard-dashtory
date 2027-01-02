@@ -1,3 +1,6 @@
 node_modules
 # Keep environment variables out of version control
 .env
+
+# Generated TypeScript build output; rebuild using npm run build.
+/dist/

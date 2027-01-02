@@ -29,6 +29,9 @@ npm run build
 npm start
 ```
 
+The generated `server/dist` directory is not version-controlled; `npm run build`
+recreates it from TypeScript. `npm start` also builds before launching.
+
 The server listens on port 3001 by default (override via `PORT`). Apply
 the Prisma migrations only to your intended development database before
 using inventory data. The `GET /health` endpoint returns a liveness
