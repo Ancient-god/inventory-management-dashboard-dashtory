@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import { combineReducers, configureStore } from "@reduxjs/toolkit";
 import {
   TypedUseSelectorHook,
@@ -83,12 +83,20 @@ export default function StoreProvider({
   const storeRef = useRef<AppStore>();
   if (!storeRef.current) {
     storeRef.current = makeStore();
-    setupListeners(storeRef.current.dispatch);
   }
-  const persistor = persistStore(storeRef.current);
+  const store = storeRef.current;
+  const persistorRef = useRef<ReturnType<typeof persistStore>>();
+  if (!persistorRef.current) {
+    persistorRef.current = persistStore(store);
+  }
+  const persistor = persistorRef.current;
+
+  useEffect(() => {
+    return setupListeners(store.dispatch);
+  }, [store]);
 
   return (
-    <Provider store={storeRef.current}>
+    <Provider store={store}>
       <PersistGate loading={null} persistor={persistor}>
         {children}
       </PersistGate>
