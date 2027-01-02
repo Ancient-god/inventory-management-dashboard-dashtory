@@ -2,7 +2,8 @@
 
 import { NewProduct, useCreateProductMutation, useGetProductsQuery, useDeleteProductMutation } from "@/state/api";
 import { PlusCircleIcon, SearchIcon, Trash2Icon } from "lucide-react";
-import { useState } from "react";
+import { Suspense, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import Header from "@/app/(components)/Header";
 import Rating from "@/app/(components)/Rating";
 import CreateProductModal from "./CreateProductModal";
@@ -10,8 +11,8 @@ import DeleteProductModal from "./DeleteProductModal";
 import ProductImage from "@/app/(components)/ProductImage";
 import { productListState } from "./productListState";
 
-export default function Products() {
-  const [searchTerm, setSearchTerm] = useState("");
+function ProductList({ initialSearch }: { initialSearch: string }) {
+  const [searchTerm, setSearchTerm] = useState(initialSearch);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [productToDelete, setProductToDelete] = useState<{ productId: string; name: string } | null>(null);
@@ -120,5 +121,20 @@ export default function Products() {
         productName={productToDelete?.name || ""}
       />
     </div>
+  );
+}
+
+// The navbar submits a normal GET request and this page consumes its query.
+// A keyed list also restores the right search when the URL changes (e.g. Back).
+function ProductsFromUrl() {
+  const search = useSearchParams().get("search") ?? "";
+  return <ProductList key={search} initialSearch={search} />;
+}
+
+export default function Products() {
+  return (
+    <Suspense fallback={<div role="status">Loading products...</div>}>
+      <ProductsFromUrl />
+    </Suspense>
   );
 }

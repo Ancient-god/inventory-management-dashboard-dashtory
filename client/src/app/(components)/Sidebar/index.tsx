@@ -35,7 +35,7 @@ const SidebarLink = ({
     pathname === href || (pathname === "/" && href === "/dashboard");
 
   return (
-    <Link href={href}>
+    <Link href={href} aria-label={label} aria-current={isActive ? "page" : undefined}>
       <div
         className={`cursor-pointer flex items-center ${
           isCollapsed ? "justify-center py-4" : "justify-start px-8 py-4"
@@ -45,7 +45,7 @@ const SidebarLink = ({
         }
       }`}
       >
-        <Icon className="w-6 h-6 !text-gray-700" />
+        <Icon className="w-6 h-6 !text-gray-700" aria-hidden="true" />
 
         <span
           className={`${
@@ -70,11 +70,11 @@ const Sidebar = () => {
   };
 
   const sidebarClassNames = `fixed flex flex-col ${
-    isSidebarCollapsed ? "w-0 md:w-16" : "w-72 md:w-64"
+    isSidebarCollapsed ? "invisible md:visible w-0 md:w-16" : "w-72 md:w-64"
   } bg-white transition-all duration-300 overflow-hidden h-full shadow-md z-40`;
 
   return (
-    <div className={sidebarClassNames}>
+    <nav id="primary-navigation" aria-label="Main navigation" className={sidebarClassNames}>
       {/* TOP LOGO */}
       <div
         className={`flex gap-3 justify-between md:justify-normal items-center pt-8 ${
@@ -99,6 +99,8 @@ const Sidebar = () => {
         <button
           className="md:hidden px-3 py-3 bg-gray-100 rounded-full hover:bg-blue-100"
           onClick={toggleSidebar}
+          type="button"
+          aria-label="Close navigation"
         >
           <Menu className="w-4 h-4" />
         </button>
@@ -148,7 +150,7 @@ const Sidebar = () => {
       <div className={`${isSidebarCollapsed ? "hidden" : "block"} mb-10`}>
         <p className="text-center text-xs text-gray-500">&copy; 2025 Demostock</p>
       </div>
-    </div>
+    </nav>
   );
 };
 
